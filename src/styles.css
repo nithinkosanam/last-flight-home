@@ -1,0 +1,35 @@
+:root {
+  color: #f4f7ff;
+  background: #0c1422;
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+.landing {
+  box-sizing: border-box;
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2rem max(1.5rem, 8vw);
+  background: radial-gradient(ellipse at 85% 10%, #253c58, transparent 70%);
+}
+
+.landing h1 {
+  margin: 0;
+  font-size: clamp(3rem, 9vw, 7rem);
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.landing p {
+  margin: 1.25rem 0 0;
+  color: #bac8dc;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.5;
+}
