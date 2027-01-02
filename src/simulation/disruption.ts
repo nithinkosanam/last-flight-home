@@ -58,6 +58,10 @@ export function simulateDisruption(
   scenario: DisruptionScenario,
   decision: DispatchDecision,
 ): SimulationResult {
+  if (scenario.startMinute > scenario.cutoffMinute) {
+    throw new Error('Simulation starts after the cutoff')
+  }
+
   const { inbound, onward, connectingPassengers } = scenario
   const connectionReadyMinute = inbound.arrivalMinute + scenario.minimumConnectionMinutes
   const aircraftReadyMinute = inbound.arrivalMinute + scenario.minimumTurnMinutes

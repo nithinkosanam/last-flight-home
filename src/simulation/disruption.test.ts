@@ -100,6 +100,22 @@ test('replaying the same decision gives the same timeline and score', () => {
   expect(newarkDisruption).toEqual(originalScenario)
 })
 
+test('rejects starting the clock after the cutoff', () => {
+  const scenario = { ...newarkDisruption, startMinute: 19 * 60, cutoffMinute: 18 * 60 + 45 }
+
+  expect(() => simulateDisruption(scenario, 'swap'))
+    .toThrow('Simulation starts after the cutoff')
+})
+
+test('allows the cutoff to coincide with the start of the clock', () => {
+  const cutoffMinute = newarkDisruption.startMinute
+  const result = simulateDisruption({ ...newarkDisruption, cutoffMinute }, 'swap')
+
+  expect(result.clockMinute).toBe(cutoffMinute)
+  expect(result.events).toEqual([{ type: 'cutoff-reached', minute: cutoffMinute }])
+  expect(result.passengers.arrivedByCutoff).toBe(0)
+})
+
 test('a cutoff before departure leaves connecting passengers waiting', () => {
   const cutoffMinute = 19 * 60 + 40
   const result = simulateDisruption({ ...newarkDisruption, cutoffMinute }, 'hold')
