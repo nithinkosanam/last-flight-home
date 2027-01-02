@@ -33,6 +33,13 @@ export interface SimulationEvent {
   readonly minute: number
 }
 
+const eventPriority: Record<SimulationEvent['type'], number> = {
+  'inbound-arrived': 0,
+  'onward-departed': 1,
+  'onward-arrived': 2,
+  'cutoff-reached': 3,
+}
+
 export interface SimulationResult {
   readonly clockMinute: number
   readonly onward: FlightMovement
@@ -41,6 +48,7 @@ export interface SimulationResult {
     readonly total: number
     readonly localBoarded: number
     readonly connectingBoarded: number
+    /** Connecting passengers left behind when the onward flight departs. */
     readonly missedConnection: number
     readonly arrivedByCutoff: number
   }
@@ -57,6 +65,10 @@ export function simulateDisruption(
     ? onward.scheduledDepartureMinute
     : Math.max(onward.scheduledDepartureMinute, aircraftReadyMinute, connectionReadyMinute)
 
+  if (scenario.startMinute > departureMinute) {
+    throw new Error(`Simulation starts after onward flight ${onward.id} departs`)
+  }
+
   const onwardMovement: FlightMovement = {
     id: onward.id,
     origin: inbound.destination,
@@ -68,20 +80,23 @@ export function simulateDisruption(
 
   if (
     inbound.aircraftId === onwardMovement.aircraftId
-    && onwardMovement.departureMinute < inbound.arrivalMinute
+    && onwardMovement.departureMinute < aircraftReadyMinute
     && inbound.departureMinute < onwardMovement.arrivalMinute
   ) {
-    throw new Error(`Aircraft ${inbound.aircraftId} is double-booked on ${inbound.id} and ${onward.id}`)
+    throw new Error(
+      `Aircraft ${inbound.aircraftId} is double-booked on ${inbound.id} and ${onward.id} (including minimum turn time)`,
+    )
   }
 
   const plannedEvents: SimulationEvent[] = [
+    { type: 'cutoff-reached', minute: scenario.cutoffMinute },
     { type: 'inbound-arrived', minute: inbound.arrivalMinute },
     { type: 'onward-departed', minute: onwardMovement.departureMinute },
     { type: 'onward-arrived', minute: onwardMovement.arrivalMinute },
-    // A flight arriving at the cutoff still counts.
-    { type: 'cutoff-reached', minute: scenario.cutoffMinute },
   ]
-  plannedEvents.sort((first, second) => first.minute - second.minute)
+  plannedEvents.sort((first, second) =>
+    first.minute - second.minute || eventPriority[first.type] - eventPriority[second.type],
+  )
 
   const events: SimulationEvent[] = []
   let clockMinute = scenario.startMinute
